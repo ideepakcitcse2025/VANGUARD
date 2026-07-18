@@ -1,0 +1,69 @@
+# ═══════════════════════════════════════════════════════════════
+# VANGUARD CRISIS COMMAND CENTER — OpenSwarm Configuration
+# ═══════════════════════════════════════════════════════════════
+# The UI runs standalone (index.html) with embedded rule-based agents.
+# OpenSwarm provides the dashboard + monitoring layer.
+#
+# Dashboard:  http://localhost:3847
+# Courtroom:  open index.html (or docker-compose → localhost:8080)
+# ═══════════════════════════════════════════════════════════════
+
+project:
+  name: vanguard-crisis-command
+  description: "4-agent AI crisis War Room — Commander, Cyber-Ops, Legal, PR debate containment strategies"
+  version: "1.0.0"
+
+# Agent definitions (for OpenSwarm's monitoring/dashboard view)
+agents:
+  incident-commander:
+    role: planner
+    name: Incident Commander
+    description: "Orchestrator — parses crisis alerts, delegates to specialists, adjudicates conflicts"
+
+  cyber-ops:
+    role: worker
+    name: Cyber-Ops
+    description: "Security specialist — exploit analysis, technical containment, system scanning"
+
+  legal-compliance:
+    role: reviewer
+    name: Legal & Compliance
+    description: "Risk analyst — regulatory trigger scanning, financial exposure, disclosure deadlines"
+
+  pr-comms:
+    role: worker
+    name: PR & Communications
+    description: "Mitigation specialist — stakeholder drafts, public statements, reputation risk"
+
+# Pipeline: the debate loop
+pipeline:
+  type: sequential
+  stages:
+    - name: parse
+      agent: incident-commander
+      description: "Parse raw crisis alert, classify severity, identify affected domains"
+    - name: analyze
+      agents: [cyber-ops, legal-compliance, pr-comms]
+      parallel: true
+      description: "All three specialists analyze simultaneously"
+    - name: debate-round-1
+      agents: [cyber-ops, legal-compliance, pr-comms]
+      description: "Initial positions — agents state their containment strategy"
+    - name: debate-round-2
+      agents: [cyber-ops, legal-compliance, pr-comms]
+      description: "Rebuttals — agents respond to each other's positions"
+    - name: adjudication
+      agent: incident-commander
+      description: "Commander resolves conflicts, issues unified ruling"
+    - name: response-packet
+      agent: incident-commander
+      description: "Final crisis response packet compiled"
+
+# Dashboard
+dashboard:
+  enabled: true
+  port: 3847
+
+# No heartbeat — war room is on-demand
+heartbeat:
+  enabled: false

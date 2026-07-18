@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>VANGUARD — AI Crisis Command Center</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        "error-container":"#93000a","on-primary-container":"#00586b",
+        "outline":"#859398","surface-container-highest":"#353534",
+        "surface-container-high":"#2a2a2a","background":"#131313",
+        "error":"#ffb4ab","surface-bright":"#3a3939",
+        "surface-container":"#201f1f","surface-container-lowest":"#0e0e0e",
+        "primary":"#a8e8ff","surface-dim":"#131313",
+        "surface-container-low":"#1c1b1b","on-background":"#e5e2e1",
+        "tertiary":"#d0e1e8","secondary":"#ffb3b2",
+        "secondary-container":"#ff525c","on-error":"#690005",
+        "surface-tint":"#3cd7ff","primary-container":"#00d4ff",
+        "outline-variant":"#3c494e","on-primary":"#003642",
+        "surface":"#131313","surface-variant":"#353534",
+        "on-surface":"#e5e2e1","on-surface-variant":"#bbc9cf",
+        "on-secondary":"#680012","inverse-surface":"#e5e2e1",
+        "cmd-amber":"#f59e0b","cmd-cyan":"#06b6d4",
+        "cmd-violet":"#8b5cf6","cmd-rose":"#f43f5e",
+        "cmd-green":"#22c55e","cmd-red":"#ef4444"
+      },
+      fontFamily:{
+        "headline-xl":["Sora"],"headline-lg":["Sora"],
+        "label-caps":["JetBrains Mono"],"body-md":["Sora"],
+        "data-mono":["JetBrains Mono"]
+      },
+      fontSize:{
+        "headline-xl":["48px",{lineHeight:"56px",letterSpacing:"-0.02em",fontWeight:"800"}],
+        "headline-lg":["32px",{lineHeight:"40px",letterSpacing:"-0.01em",fontWeight:"700"}],
+        "label-caps":["12px",{lineHeight:"16px",letterSpacing:"0.1em",fontWeight:"700"}],
+        "body-md":["16px",{lineHeight:"24px",fontWeight:"400"}],
+        "data-mono":["14px",{lineHeight:"20px",letterSpacing:"0.05em",fontWeight:"500"}]
+      }
+    }
+  }
+}
+</script>
+<style>
+*{box-sizing:border-box}
+.glass-panel{background:rgba(32,31,31,.7);backdrop-filter:blur(12px);border:1px solid rgba(0,212,255,.15)}
+.cyan-glow{box-shadow:0 0 20px rgba(0,212,255,.15)}
+.amber-glow{box-shadow:0 0 20px rgba(245,158,11,.2)}
+.rose-glow{box-shadow:0 0 20px rgba(244,63,94,.15)}
+.violet-glow{box-shadow:0 0 20px rgba(139,92,246,.15)}
+.green-glow{box-shadow:0 0 20px rgba(34,197,94,.2)}
+@keyframes scanline{0%{transform:translateY(-100%)}100%{transform:translateY(100%)}}
+.scanline::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent,rgba(0,212,255,.04),transparent);animation:scanline 10s linear infinite;pointer-events:none;z-index:10}
+.hud-border{border:1px solid rgba(0,212,255,.25);position:relative}
+.hud-border::before,.hud-border::after{content:'';position:absolute;width:8px;height:8px;border-color:#00d4ff;border-style:solid}
+.hud-border::before{top:-1px;left:-1px;border-width:2px 0 0 2px}
+.hud-border::after{bottom:-1px;right:-1px;border-width:0 2px 2px 0}
+.grid-bg{background-image:linear-gradient(rgba(0,212,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.04) 1px,transparent 1px);background-size:32px 32px}
+@keyframes pulseCyan{0%{opacity:.4}50%{opacity:1}100%{opacity:.4}}
+.animate-pulse-cyan{animation:pulseCyan 2s infinite}
+.scrollbar-hide::-webkit-scrollbar{display:none}
+.scrollbar-hide{-ms-overflow-style:none;scrollbar-width:none}
+.msg-enter{animation:msgSlide .35s ease-out}
+@keyframes msgSlide{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes typing{from{width:0}to{width:100%}}
+.typing-line{overflow:hidden;white-space:nowrap;border-right:2px solid #00d4ff;animation:typing 1.2s steps(40) forwards,blink .7s step-end infinite}
+@keyframes blink{50%{border-color:transparent}}
+@keyframes pulseRing{0%{box-shadow:0 0 0 0 rgba(239,68,68,.5)}70%{box-shadow:0 0 0 8px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+.pulse-ring{animation:pulseRing 1.5s infinite}
+@keyframes countdownPulse{0%,100%{opacity:1}50%{opacity:.5}}
+.countdown-pulse{animation:countdownPulse 1s infinite}
+</style>
+</head>
+
+<body class="bg-background text-on-surface font-body-md overflow-hidden h-screen flex flex-col selection:bg-primary-container selection:text-on-primary-container">
+<div class="fixed inset-0 grid-bg pointer-events-none opacity-30"></div>
+
+<!-- ════════════ HEADER ════════════ -->
+<header class="fixed top-0 w-full z-50 flex justify-between items-center px-6 h-14 bg-surface-container-lowest/80 backdrop-blur-xl border-b border-outline-variant/30">
+  <div class="flex items-center gap-6">
+    <div class="flex items-center gap-2.5">
+      <span class="material-symbols-outlined text-cmd-amber leading-none" style="font-variation-settings:'FILL' 1">emergency</span>
+      <span class="font-headline-lg text-lg font-extrabold text-cmd-amber tracking-tight uppercase">VANGUARD</span>
+      <span class="font-data-mono text-[10px] text-on-surface-variant/50 ml-1">CRISIS COMMAND</span>
+    </div>
+    <div class="hidden md:flex gap-5">
+      <button id="nav-warroom" class="font-label-caps text-[10px] text-cmd-amber border-b-2 border-cmd-amber pb-1">WAR ROOM</button>
+      <button onclick="window.open('http://localhost:3847','_blank')" class="font-label-caps text-[10px] text-on-surface-variant hover:text-primary-container transition-colors pb-1">OPENSWARM</button>
+    </div>
+  </div>
+  <div class="flex items-center gap-3">
+    <div id="severity-badge" class="hidden items-center gap-2 px-3 py-1 rounded border border-cmd-red/40 bg-cmd-red/10">
+      <div class="w-2 h-2 rounded-full bg-cmd-red pulse-ring"></div>
+      <span id="severity-text" class="font-label-caps text-cmd-red text-[10px]">CRITICAL</span>
+    </div>
+    <div id="swarm-hud" class="flex items-center gap-2 px-3 py-1 rounded border border-outline-variant/30 bg-surface-container">
+      <div id="swarm-dot" class="w-1.5 h-1.5 rounded-full bg-outline/40"></div>
+      <span id="swarm-label" class="font-label-caps text-[9px] text-on-surface-variant">SWARM:CHECK</span>
+    </div>
+  </div>
+</header>
+
+<div class="flex flex-1 pt-14 pb-0 overflow-hidden">
+
+<!-- ════════════ LEFT: AGENT ROSTER ════════════ -->
+<aside class="hidden md:flex flex-col w-[270px] bg-surface-container-lowest/60 backdrop-blur-xl border-r border-outline-variant/20 pt-5 pb-6 px-4 overflow-y-auto scrollbar-hide">
+  <h2 class="font-label-caps text-on-surface-variant mb-4 uppercase tracking-[0.2em] text-[9px]">AGENT ROSTER</h2>
+
+  <!-- Commander -->
+  <div id="agent-commander" class="agent-card p-3.5 mb-2.5 rounded border border-cmd-amber/30 bg-cmd-amber/5 transition-all opacity-50">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="w-9 h-9 rounded-lg bg-cmd-amber/20 flex items-center justify-center">
+        <span class="material-symbols-outlined text-cmd-amber text-lg" style="font-variation-settings:'FILL' 1">military_tech</span>
+      </div>
+      <div class="flex-1 min-w-0">
+        <span class="font-label-caps text-cmd-amber block text-[10px]">INCIDENT COMMANDER</span>
+        <span class="font-data-mono text-[8px] text-on-surface-variant/50">Parse → Delegate → Judge</span>
+      </div>
+      <span id="dot-commander" class="w-2 h-2 rounded-full bg-outline/20 shrink-0"></span>
+    </div>
+    <div id="status-commander" class="font-data-mono text-[9px] text-on-surface-variant/40">STANDBY</div>
+  </div>
+
+  <!-- Cyber-Ops -->
+  <div id="agent-cyber" class="agent-card p-3.5 mb-2.5 rounded border border-cmd-cyan/30 bg-cmd-cyan/5 transition-all opacity-50">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="w-9 h-9 rounded-lg bg-cmd-cyan/20 flex items-center justify-center">
+        <span class="material-symbols-outlined text-cmd-cyan text-lg">shield</span>
+      </div>
+      <div class="flex-1 min-w-0">
+        <span class="font-label-caps text-cmd-cyan block text-[10px]">CYBER-OPS</span>
+        <span class="font-data-mono text-[8px] text-on-surface-variant/50">Exploit · Containment</span>
+      </div>
+      <span id="dot-cyber" class="w-2 h-2 rounded-full bg-outline/20 shrink-0"></span>
+    </div>
+    <div id="status-cyber" class="font-data-mono text-[9px] text-on-surface-variant/40">STANDBY</div>
+  </div>
+
+  <!-- Legal -->
+  <div id="agent-legal" class="agent-card p-3.5 mb-2.5 rounded border border-cmd-violet/30 bg-cmd-violet/5 transition-all opacity-50">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="w-9 h-9 rounded-lg bg-cmd-violet/20 flex items-center justify-center">
+        <span class="material-symbols-outlined text-cmd-violet text-lg">gavel</span>
+      </div>
+      <div class="flex-1 min-w-0">
+        <span class="font-label-caps text-cmd-violet block text-[10px]">LEGAL & COMPLIANCE</span>
+        <span class="font-data-mono text-[8px] text-on-surface-variant/50">Regulatory · Exposure</span>
+      </div>
+      <span id="dot-legal" class="w-2 h-2 rounded-full bg-outline/20 shrink-0"></span>
+    </div>
+    <div id="status-legal" class="font-data-mono text-[9px] text-on-surface-variant/40">STANDBY</div>
+  </div>
+
+  <!-- PR -->
+  <div id="agent-pr" class="agent-card p-3.5 mb-2.5 rounded border border-cmd-rose/30 bg-cmd-rose/5 transition-all opacity-50">
+    <div class="flex items-center gap-3 mb-2">
+      <div class="w-9 h-9 rounded-lg bg-cmd-rose/20 flex items-center justify-center">
+        <span class="material-symbols-outlined text-cmd-rose text-lg">campaign</span>
+      </div>
+      <div class="flex-1 min-w-0">
+        <span class="font-label-caps text-cmd-rose block text-[10px]">PR & COMMS</span>
+        <span class="font-data-mono text-[8px] text-on-surface-variant/50">Stakeholder · Statement</span>
+      </div>
+      <span id="dot-pr" class="w-2 h-2 rounded-full bg-outline/20 shrink-0"></span>
+    </div>
+    <div id="status-pr" class="font-data-mono text-[9px] text-on-surface-variant/40">STANDBY</div>
+  </div>
+
+  <!-- Pipeline Progress -->
+  <div class="mt-5 mb-4">
+    <span class="font-label-caps text-on-surface-variant text-[9px] block mb-3 tracking-[0.15em]">PIPELINE</span>
+    <div class="space-y-1.5">
+      <div class="flex items-center gap-2.5" id="pipe-parse"><div class="w-5 h-5 rounded-full bg-surface-container-highest flex items-center justify-center"><span class="text-[8px] font-data-mono text-on-surface-variant/40">1</span></div><span class="font-data-mono text-[9px] text-on-surface-variant/40">Parse Alert</span></div>
+      <div class="w-px h-2 bg-outline-variant/15 ml-2.5"></div>
+      <div class="flex items-center gap-2.5" id="pipe-analyze"><div class="w-5 h-5 rounded-full bg-surface-container-highest flex items-center justify-center"><span class="text-[8px] font-data-mono text-on-surface-variant/40">2</span></div><span class="font-data-mono text-[9px] text-on-surface-variant/40">Agent Analysis</span></div>
+      <div class="w-px h-2 bg-outline-variant/15 ml-2.5"></div>
+      <div class="flex items-center gap-2.5" id="pipe-debate"><div class="w-5 h-5 rounded-full bg-surface-container-highest flex items-center justify-center"><span class="text-[8px] font-data-mono text-on-surface-variant/40">3</span></div><span class="font-data-mono text-[9px] text-on-surface-variant/40">Debate Loop</span></div>
+      <div class="w-px h-2 bg-outline-variant/15 ml-2.5"></div>
+      <div class="flex items-center gap-2.5" id="pipe-verdict"><div class="w-5 h-5 rounded-full bg-surface-container-highest flex items-center justify-center"><span class="text-[8px] font-data-mono text-on-surface-variant/40">4</span></div><span class="font-data-mono text-[9px] text-on-surface-variant/40">Commander Ruling</span></div>
+      <div class="w-px h-2 bg-outline-variant/15 ml-2.5"></div>
+      <div class="flex items-center gap-2.5" id="pipe-packet"><div class="w-5 h-5 rounded-full bg-surface-container-highest flex items-center justify-center"><span class="text-[8px] font-data-mono text-on-surface-variant/40">5</span></div><span class="font-data-mono text-[9px] text-on-surface-variant/40">Response Packet</span></div>
+    </div>
+  </div>
+
+  <!-- LLM Config -->
+  <div class="mt-4 mb-4">
+    <span class="font-label-caps text-on-surface-variant text-[9px] block mb-3 tracking-[0.15em]">LLM ENGINE</span>
+    <div class="glass-panel hud-border rounded p-3.5 space-y-3">
+      <!-- Mode Toggle -->
+      <div class="flex items-center justify-between">
+        <label class="font-data-mono text-[9px] text-on-surface-variant/60">MODE</label>
+        <button id="llm-toggle" onclick="toggleLLMMode()" class="flex items-center gap-2 px-2.5 py-1 rounded border border-outline-variant/30 bg-surface-container-lowest/60 font-label-caps text-[9px] transition-all">
+          <span id="llm-toggle-dot" class="w-1.5 h-1.5 rounded-full bg-outline/40"></span>
+          <span id="llm-toggle-text" class="text-on-surface-variant">RULE-BASED</span>
+        </button>
+      </div>
+      <!-- Model Selector -->
+      <div>
+        <label class="font-data-mono text-[9px] text-on-surface-variant/60 block mb-1">OLLAMA MODEL</label>
+        <select id="model-select" class="w-full bg-surface-container-lowest/80 border border-outline-variant/40 rounded py-1.5 px-2.5 text-on-surface font-data-mono text-[11px] focus:ring-1 focus:ring-primary-container focus:border-primary-container appearance-none cursor-pointer">
+          <option value="gemma4:12b">gemma4:12b (best quality)</option>
+          <option value="gemma4">gemma4 (balanced)</option>
+          <option value="llama3.2:3b-instruct-q4_K_M">llama3.2:3b (fastest)</option>
+        </select>
+      </div>
+      <!-- Ollama URL -->
+      <div>
+        <label class="font-data-mono text-[9px] text-on-surface-variant/60 block mb-1">ENDPOINT</label>
+        <input id="ollama-url" type="text" value="http://localhost:11434" class="w-full bg-surface-container-lowest/80 border border-outline-variant/40 rounded py-1.5 px-2.5 text-on-surface font-data-mono text-[11px] focus:ring-1 focus:ring-primary-container focus:border-primary-container"/>
+      </div>
+      <!-- Status -->
+      <div class="flex items-center gap-2">
+        <div id="ollama-dot" class="w-1.5 h-1.5 rounded-full bg-outline/40"></div>
+        <span id="ollama-label" class="font-data-mono text-[9px] text-on-surface-variant/40">Checking Ollama...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dashboard link -->
+  <div class="mt-auto">
+    <button onclick="window.open('http://localhost:3847','_blank')" class="w-full py-3 border border-primary-container/40 text-primary-container rounded bg-primary-container/5 font-label-caps text-[10px] hover:bg-primary-container/15 transition-all flex items-center justify-center gap-2">
+      <span class="material-symbols-outlined text-sm">dashboard</span> OPENSWARM DASHBOARD
+    </button>
+  </div>
+</aside>
+
+<!-- ════════════ MAIN: WAR ROOM TRANSCRIPT ════════════ -->
+<main class="flex-1 flex flex-col min-w-0 bg-background/50 relative overflow-hidden">
+  <div class="absolute inset-0 scanline opacity-15 pointer-events-none"></div>
+
+  <div id="transcript" class="flex-1 overflow-y-auto px-6 lg:px-10 py-6 space-y-6 relative z-0 scrollbar-hide">
+    <!-- Welcome -->
+    <div id="welcome" class="flex flex-col items-center justify-center h-full text-center">
+      <span class="material-symbols-outlined text-cmd-amber/20 text-7xl mb-6" style="font-variation-settings:'FILL' 1">emergency</span>
+      <h1 class="font-headline-lg text-[28px] text-on-surface mb-2">Crisis Command Center</h1>
+      <p class="font-body-md text-on-surface-variant max-w-lg mb-8 text-[15px]">Select a crisis scenario or describe a custom incident. Four AI agents will analyze, debate, and produce a unified response packet.</p>
+      <div class="flex flex-col items-center gap-3">
+        <span class="font-label-caps text-on-surface-variant/30 text-[9px] tracking-[0.25em]">PRESET SCENARIOS</span>
+        <div class="flex gap-2.5 flex-wrap justify-center max-w-xl">
+          <button onclick="loadScenario('breach')" class="preset-btn px-4 py-2.5 rounded border border-cmd-cyan/25 bg-cmd-cyan/5 text-cmd-cyan font-data-mono text-[11px] hover:bg-cmd-cyan/15 transition-all">SQL Injection Breach — 50K PII Records</button>
+          <button onclick="loadScenario('trading')" class="preset-btn px-4 py-2.5 rounded border border-cmd-violet/25 bg-cmd-violet/5 text-cmd-violet font-data-mono text-[11px] hover:bg-cmd-violet/15 transition-all">Algorithmic Trading Failure — $2.3M Loss</button>
+          <button onclick="loadScenario('ransomware')" class="preset-btn px-4 py-2.5 rounded border border-cmd-rose/25 bg-cmd-rose/5 text-cmd-rose font-data-mono text-[11px] hover:bg-cmd-rose/15 transition-all">Ransomware Attack — Hospital Systems Down</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Input -->
+  <div class="p-6 border-t border-outline-variant/25 bg-surface-container-high/60 backdrop-blur-3xl relative">
+    <div class="flex gap-2.5 mb-4 overflow-x-auto pb-1 scrollbar-hide">
+      <button onclick="loadScenario('breach')" class="px-4 py-2 rounded border border-cmd-cyan/25 bg-cmd-cyan/5 text-cmd-cyan font-label-caps text-[9px] hover:bg-cmd-cyan/15 transition-all flex items-center gap-1.5 shrink-0"><span class="material-symbols-outlined text-[14px]">database</span>DATA BREACH</button>
+      <button onclick="loadScenario('trading')" class="px-4 py-2 rounded border border-cmd-violet/25 bg-cmd-violet/5 text-cmd-violet font-label-caps text-[9px] hover:bg-cmd-violet/15 transition-all flex items-center gap-1.5 shrink-0"><span class="material-symbols-outlined text-[14px]">trending_down</span>TRADING FAIL</button>
+      <button onclick="loadScenario('ransomware')" class="px-4 py-2 rounded border border-cmd-rose/25 bg-cmd-rose/5 text-cmd-rose font-label-caps text-[9px] hover:bg-cmd-rose/15 transition-all flex items-center gap-1.5 shrink-0"><span class="material-symbols-outlined text-[14px]">lock</span>RANSOMWARE</button>
+      <button onclick="loadScenario('ddos')" class="px-4 py-2 rounded border border-outline-variant/25 bg-surface-variant/15 text-on-surface-variant font-label-caps text-[9px] hover:bg-surface-variant/30 transition-all flex items-center gap-1.5 shrink-0"><span class="material-symbols-outlined text-[14px]">cloud_off</span>DDOS</button>
+    </div>
+    <div class="relative">
+      <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none">
+        <span class="material-symbols-outlined text-cmd-amber text-xl animate-pulse-cyan">emergency</span>
+      </div>
+      <input id="crisis-input" class="w-full bg-surface-container-lowest/80 border border-outline-variant/40 rounded py-4 pl-12 pr-40 focus:ring-1 focus:ring-cmd-amber focus:border-cmd-amber text-on-surface font-data-mono text-sm placeholder:text-on-surface-variant/25 transition-all" placeholder="Describe crisis incident or select a preset above..." type="text"/>
+      <div class="absolute right-3 inset-y-0 flex items-center">
+        <button id="launch-btn" onclick="launchWarRoom()" class="bg-cmd-amber text-black px-6 py-2 rounded font-label-caps text-[11px] flex items-center gap-2 hover:bg-cmd-amber/90 active:scale-95 transition-all shadow-[0_0_15px_rgba(245,158,11,.35)] disabled:opacity-30 disabled:cursor-not-allowed">
+          LAUNCH <span class="material-symbols-outlined text-sm">rocket_launch</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ════════════ RIGHT: METRICS & TIMELINE ════════════ -->
+<aside class="hidden lg:flex flex-col w-[290px] bg-surface-container-lowest/60 backdrop-blur-xl border-l border-outline-variant/20 pt-5 px-5 overflow-y-auto scrollbar-hide">
+  <h2 class="font-label-caps text-on-surface-variant mb-5 uppercase tracking-[0.2em] flex items-center gap-2 text-[9px]">
+    <span class="material-symbols-outlined text-cmd-amber text-base">monitoring</span>THREAT INTEL
+  </h2>
+
+  <!-- Risk Score -->
+  <div id="risk-panel" class="hud-border glass-panel p-4 rounded mb-3 border-t-2 border-t-outline-variant/20">
+    <div class="flex justify-between items-start mb-3">
+      <span class="font-label-caps text-on-surface-variant text-[9px]">RISK SCORE</span>
+      <span id="risk-score" class="font-data-mono text-xl text-on-surface-variant/30">—</span>
+    </div>
+    <div class="h-2 w-full bg-surface-container-highest rounded-full overflow-hidden">
+      <div id="risk-fill" class="h-full bg-outline/20 rounded-full transition-all duration-1000" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- Regulatory Countdown -->
+  <div id="reg-panel" class="hud-border glass-panel p-4 rounded mb-3 border-t-2 border-t-outline-variant/20">
+    <div class="flex justify-between items-start mb-2">
+      <span class="font-label-caps text-on-surface-variant text-[9px]">DISCLOSURE DEADLINE</span>
+    </div>
+    <div id="countdown-display" class="font-data-mono text-2xl text-on-surface-variant/30 mb-1">--:--:--</div>
+    <div id="reg-flags" class="space-y-1"></div>
+  </div>
+
+  <!-- Financial Exposure -->
+  <div class="hud-border glass-panel p-4 rounded mb-3 border-t-2 border-t-outline-variant/20">
+    <span class="font-label-caps text-on-surface-variant text-[9px] block mb-2">FINANCIAL EXPOSURE</span>
+    <div id="exposure-display" class="font-data-mono text-xl text-on-surface-variant/30">$—</div>
+    <div id="exposure-detail" class="font-data-mono text-[9px] text-on-surface-variant/40 mt-1"></div>
+  </div>
+
+  <!-- Debate Scorecard -->
+  <div class="hud-border glass-panel p-4 rounded mb-6 border-t-2 border-t-cmd-red/30">
+    <span class="font-label-caps text-on-surface-variant text-[9px] block mb-3">DEBATE SCORECARD</span>
+    <div class="space-y-2.5">
+      <div class="flex items-center gap-2">
+        <span class="w-16 font-data-mono text-[9px] text-cmd-cyan">CYBER</span>
+        <div class="flex-1 h-1.5 bg-surface-container-highest rounded-full overflow-hidden"><div id="score-cyber" class="h-full bg-cmd-cyan/40 rounded-full transition-all duration-700" style="width:0%"></div></div>
+        <span id="score-cyber-val" class="font-data-mono text-[9px] text-on-surface-variant/40 w-8 text-right">—</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-16 font-data-mono text-[9px] text-cmd-violet">LEGAL</span>
+        <div class="flex-1 h-1.5 bg-surface-container-highest rounded-full overflow-hidden"><div id="score-legal" class="h-full bg-cmd-violet/40 rounded-full transition-all duration-700" style="width:0%"></div></div>
+        <span id="score-legal-val" class="font-data-mono text-[9px] text-on-surface-variant/40 w-8 text-right">—</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="w-16 font-data-mono text-[9px] text-cmd-rose">PR</span>
+        <div class="flex-1 h-1.5 bg-surface-container-highest rounded-full overflow-hidden"><div id="score-pr" class="h-full bg-cmd-rose/40 rounded-full transition-all duration-700" style="width:0%"></div></div>
+        <span id="score-pr-val" class="font-data-mono text-[9px] text-on-surface-variant/40 w-8 text-right">—</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Event Log -->
+  <div class="flex-1 flex flex-col min-h-0 mb-5">
+    <span class="font-label-caps text-on-surface-variant mb-2 tracking-[0.15em] text-[9px]">EVENT LOG</span>
+    <div id="event-log" class="flex-1 glass-panel hud-border rounded p-3 font-data-mono text-[9px] overflow-y-auto leading-relaxed space-y-1 text-on-surface-variant/60 max-h-[200px]">
+      <div class="text-on-surface-variant/30">System ready. Awaiting crisis alert...</div>
+    </div>
+  </div>
+</aside>
+</div>
+
+<!-- Mobile Nav -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-safe h-14 md:hidden bg-surface-container-highest/95 backdrop-blur-lg border-t border-outline-variant/30">
+  <button class="flex flex-col items-center text-cmd-amber bg-cmd-amber/10 rounded px-4 py-1"><span class="material-symbols-outlined text-lg" style="font-variation-settings:'FILL' 1">emergency</span><span class="font-label-caps text-[7px] mt-0.5">War Room</span></button>
+  <button onclick="window.open('http://localhost:3847','_blank')" class="flex flex-col items-center text-on-surface-variant"><span class="material-symbols-outlined text-lg">dashboard</span><span class="font-label-caps text-[7px] mt-0.5">Swarm</span></button>
+  <button class="flex flex-col items-center text-on-surface-variant"><span class="material-symbols-outlined text-lg">monitoring</span><span class="font-label-caps text-[7px] mt-0.5">Intel</span></button>
+</nav>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+//  VANGUARD CRISIS COMMAND CENTER — AGENT ENGINE
+//  Rule-based, zero API keys, deterministic, offline-capable
+// ══════════════════════════════════════════════════════════════
+
+let running = false;
+let llmMode = false;  // false = rule-based, true = Ollama LLM
+
+// ── OLLAMA LLM ENGINE ────────────────────────────────────────
+function getOllamaUrl() {
+  return document.getElementById('ollama-url').value.replace(/\/+$/, '');
+}
+function getModel() {
+  return document.getElementById('model-select').value;
+}
+
+function toggleLLMMode() {
+  llmMode = !llmMode;
+  const dot = document.getElementById('llm-toggle-dot');
+  const txt = document.getElementById('llm-toggle-text');
+  const btn = document.getElementById('llm-toggle');
+  if (llmMode) {
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-cmd-green animate-pulse shadow-[0_0_5px_#22c55e]';
+    txt.textContent = 'LLM: ' + getModel().split(':')[0].toUpperCase();
+    txt.className = 'text-cmd-green';
+    btn.className = 'flex items-center gap-2 px-2.5 py-1 rounded border border-cmd-green/40 bg-cmd-green/10 font-label-caps text-[9px] transition-all';
+    log('LLM MODE ON — using ' + getModel(), 'text-cmd-green');
+  } else {
+    dot.className = 'w-1.5 h-1.5 rounded-full bg-outline/40';
+    txt.textContent = 'RULE-BASED';
+    txt.className = 'text-on-surface-variant';
+    btn.className = 'flex items-center gap-2 px-2.5 py-1 rounded border border-outline-variant/30 bg-surface-container-lowest/60 font-label-caps text-[9px] transition-all';
+    log('LLM MODE OFF — rule-based agents', 'text-on-surface-variant/60');
+  }
+}
+
+async function callOllama(systemPrompt, userMessage) {
+  const res = await fetch(getOllamaUrl() + '/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: getModel(),
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userMessage }
+      ],
+      stream: false,
+      options: { temperature: 0.7, num_predict: 300 }
+    })
+  });
+  if (!res.ok) throw new Error('Ollama ' + res.status);
+  const data = await res.json();
+  return data.message?.content || '';
+}
+
+async function checkOllama() {
+  try {
+    const res = await fetch(getOllamaUrl() + '/api/tags');
+    if (res.ok) {
+      const data = await res.json();
+      const models = data.models?.map(m => m.name) || [];
+      document.getElementById('ollama-dot').className = 'w-1.5 h-1.5 rounded-full bg-cmd-green animate-pulse shadow-[0_0_5px_#22c55e]';
+      document.getElementById('ollama-label').textContent = models.length + ' models available';
+      document.getElementById('ollama-label').className = 'font-data-mono text-[9px] text-cmd-green';
+      return true;
+    }
+  } catch (e) {}
+  document.getElementById('ollama-dot').className = 'w-1.5 h-1.5 rounded-full bg-cmd-red';
+  document.getElementById('ollama-label').textContent = 'Ollama offline — start with: OLLAMA_ORIGINS=* ollama serve';
+  document.getElementById('ollama-label').className = 'font-data-mono text-[9px] text-cmd-red/70';
+  return false;
+}
+
+// LLM-enhanced agent prompts
+const AGENT_PROMPTS = {
+  commander: `You are the INCIDENT COMMANDER in an AI Crisis Command Center. Parse the crisis alert and output a brief structured assessment:
+- Severity classification (CRITICAL/HIGH/MEDIUM)
+- Affected domains (SECURITY, LEGAL, COMMUNICATIONS, FINANCIAL)
+- Key entities and systems at risk
+- Delegation orders for Cyber-Ops, Legal, and PR agents
+Be concise: under 100 words. Use a military-ops tone.`,
+
+  cyber: `You are CYBER-OPS, the security specialist in a crisis War Room. Given a crisis incident, provide:
+1. Attack vector identification
+2. System architecture scan results
+3. Blast radius assessment
+4. Immediate containment steps (ordered by priority)
+5. Your POSITION on containment aggressiveness (you tend toward aggressive full shutdown)
+End with: Confidence score (X/10) and Containment ETA.
+Be specific and technical. Under 150 words.`,
+
+  legal: `You are LEGAL & COMPLIANCE in a crisis War Room. Given a crisis incident, provide:
+1. Triggered regulations (GDPR, HIPAA, SOX, PCI-DSS, CCPA — cite the specific articles)
+2. Financial exposure estimate (range)
+3. Disclosure deadline countdown
+4. Your POSITION — you oppose full shutdowns (SLA violations) and prefer controlled containment
+End with: Confidence score (X/10) and key deadline.
+Be precise about regulations. Under 150 words.`,
+
+  pr: `You are PR & COMMUNICATIONS in a crisis War Room. Given a crisis incident, provide:
+1. Reputation risk assessment (SEVERE/HIGH/MODERATE/LOW)
+2. Media pickup probability
+3. Customer churn risk estimate
+4. Draft public statement (3-4 sentences, carefully worded — no liability admission, no technical details)
+5. Your POSITION on timing of public disclosure
+End with: Confidence score (X/10).
+Be strategic. Under 150 words.`,
+
+  debate_cyber: `You are CYBER-OPS in a crisis debate. The Legal team opposes your aggressive containment. Defend your position with specific technical risks. Be forceful but concise. Under 60 words.`,
+  debate_legal: `You are LEGAL in a crisis debate. Propose a compromise between security's aggressive approach and business continuity. Be specific about regulatory constraints. Under 60 words.`,
+  debate_pr: `You are PR in a crisis debate. State whose position you support and why, from a reputation management perspective. Under 60 words.`,
+
+  adjudicate: `You are the INCIDENT COMMANDER. Read the Prosecutor (Cyber-Ops) and Defense (Legal + PR) positions. Issue your ruling as:
+ACCEPTED: [list what you accept from each agent]
+OVERRULED: [list what you reject]
+UNIFIED PLAN: [one paragraph synthesis]
+Be decisive. Under 100 words.`
+};
+
+// ── SCENARIO DATABASE ────────────────────────────────────────
+const SCENARIOS = {
+  breach: {
+    alert: "CRITICAL: SQL injection attack detected on /api/auth/login endpoint. Unauthorized access to User_Auth PostgreSQL database. Approximately 50,000 user records with PII (names, emails, hashed passwords) exfiltrated. European IP addresses detected among affected users. Attack vector active for approximately 6 hours.",
+    severity: "CRITICAL",
+    type: "DATA_BREACH",
+    systems: ["User_Auth DB","REST API Gateway","PostgreSQL 14.2"],
+    keywords: ["SQL injection","PII","European","50,000 records","breach"]
+  },
+  trading: {
+    alert: "HIGH: Algorithmic trading system malfunction on NASDAQ feed. Rogue limit orders placed across 847 positions in 12 seconds. Estimated unrealized loss: $2.3M. SEC market surveillance flag triggered. Trading desk unable to unwind positions due to illiquidity. System logs show parameter overflow in risk-check module.",
+    severity: "CRITICAL",
+    type: "TRADING_FAILURE",
+    systems: ["Trading Engine","Risk Module","NASDAQ Feed","Order Management"],
+    keywords: ["trading","SEC","$2.3M","NASDAQ","algorithmic","financial"]
+  },
+  ransomware: {
+    alert: "CRITICAL: Ransomware encryption detected across 340 hospital workstations and 12 servers. Emergency Department systems offline. Patient records inaccessible. Ransom demand: 45 BTC ($2.7M). Attack vector: phishing email with malicious macro. HIPAA-protected health records at risk. Backup systems status unknown.",
+    severity: "CRITICAL",
+    type: "RANSOMWARE",
+    systems: ["Hospital EHR","Emergency Dept","Workstations x340","Servers x12"],
+    keywords: ["ransomware","hospital","HIPAA","health records","patient","BTC"]
+  },
+  ddos: {
+    alert: "HIGH: Distributed denial-of-service attack targeting primary API gateway. Traffic spike: 4.2M requests/second from botnet (est. 120K nodes). Customer-facing services degraded — 503 error rate at 78%. CDN edge nodes saturated. Attack duration: 47 minutes and ongoing. Origin: Eastern European IP ranges.",
+    severity: "HIGH",
+    type: "DDOS",
+    systems: ["API Gateway","CDN Edge","Load Balancers","DNS"],
+    keywords: ["DDoS","botnet","503","API gateway","traffic"]
+  }
+};
+
+// ── REGULATORY KNOWLEDGE BASE ────────────────────────────────
+const REGULATIONS = {
+  gdpr:   { name:"GDPR Art.33", trigger:["european","EU","GDPR","PII","personal data"], deadline:72, fine:"€20M or 4% turnover" },
+  gdpr34: { name:"GDPR Art.34", trigger:["european","10000","50000","high risk","PII"], deadline:72, fine:"Individual notification required" },
+  hipaa:  { name:"HIPAA Breach Rule", trigger:["health","hospital","HIPAA","patient","medical"], deadline:1440, fine:"$1.5M per category" },
+  sox:    { name:"SOX / SEC 10b-5", trigger:["trading","SEC","financial","NASDAQ","stock"], deadline:96, fine:"$5M+ / criminal liability" },
+  pci:    { name:"PCI-DSS", trigger:["credit card","payment","cardholder"], deadline:24, fine:"$500K per incident" },
+  ccpa:   { name:"CCPA", trigger:["California","US consumer","personal information"], deadline:72, fine:"$7,500 per violation" }
+};
+
+// ── AGENT: INCIDENT COMMANDER ────────────────────────────────
+function commanderParse(alertText) {
+  const lower = alertText.toLowerCase();
+  let severity = "MEDIUM";
+  if (lower.includes("critical")) severity = "CRITICAL";
+  else if (lower.includes("high")) severity = "HIGH";
+
+  const domains = [];
+  if (["breach","injection","exploit","ransomware","ddos","attack","malware","phishing"].some(k => lower.includes(k))) domains.push("SECURITY");
+  if (["pii","gdpr","hipaa","sec","regulatory","compliance","european","ccpa"].some(k => lower.includes(k))) domains.push("LEGAL");
+  if (["customer","user","public","reputation","media","stakeholder"].some(k => lower.includes(k))) domains.push("COMMUNICATIONS");
+  if (["loss","$","financial","trading","cost","ransom","btc"].some(k => lower.includes(k))) domains.push("FINANCIAL");
+  if (domains.length === 0) domains.push("SECURITY","LEGAL","COMMUNICATIONS");
+
+  const numbers = alertText.match(/[\d,]+(?:\.\d+)?/g) || [];
+  const recordCount = numbers.find(n => parseInt(n.replace(/,/g,'')) > 1000) || "unknown";
+
+  return { severity, domains, recordCount, raw: alertText };
+}
+
+// ── AGENT: CYBER-OPS ─────────────────────────────────────────
+function cyberOpsAnalyze(incident, scenario) {
+  const type = scenario?.type || "UNKNOWN";
+  const analyses = {
+    DATA_BREACH: {
+      vector: "SQL injection via unparameterized query in /api/auth/login",
+      scan: `Database: PostgreSQL 14.2, exposed via REST API gateway\nLast patch: 42 days ago (OUTDATED)\nWAF rules: SQL injection filter DISABLED on /api/auth endpoint`,
+      blast: "User_Auth DB (50K records), potential lateral movement to Payment_DB",
+      containment: ["IMMEDIATE: Isolate User_Auth DB node from network","IMMEDIATE: Rotate all API keys and session tokens","SHORT-TERM: Deploy parameterized query patch","LONG-TERM: Enable WAF SQL injection rules, schedule regular patching"],
+      position: "Full server shutdown recommended to stop active exfiltration",
+      stance: "AGGRESSIVE",
+      confidence: 9, eta: "15 min"
+    },
+    TRADING_FAILURE: {
+      vector: "Parameter overflow in risk-check module bypassed position limits",
+      scan: `Trading Engine: v3.4.1 (risk module v2.1 — 3 versions behind)\nCircuit breaker: FAILED to trigger (threshold misconfigured)\nOrder volume: 847 orders in 12s (normal: ~20/s)`,
+      blast: "847 open positions across NASDAQ, est. $2.3M unrealized loss",
+      containment: ["IMMEDIATE: Kill switch on trading engine","IMMEDIATE: Contact NASDAQ for order review/cancellation","SHORT-TERM: Rollback risk-check module to v2.0","LONG-TERM: Implement hard circuit breaker at exchange gateway level"],
+      position: "Full trading halt required — every second increases exposure",
+      stance: "AGGRESSIVE",
+      confidence: 8, eta: "5 min"
+    },
+    RANSOMWARE: {
+      vector: "Phishing email with malicious Office macro → lateral movement via SMB",
+      scan: `Affected: 340 workstations, 12 servers\nEncryption: AES-256 (unbreakable without key)\nBackup status: Last verified backup 72h ago — integrity UNKNOWN\nC2 server: Active communication detected`,
+      blast: "Emergency Dept offline, patient records inaccessible, clinical risk",
+      containment: ["IMMEDIATE: Disconnect all affected segments from network","IMMEDIATE: Preserve forensic evidence — do NOT reboot","SHORT-TERM: Assess backup integrity for restoration","LONG-TERM: Block C2 domains at firewall, re-image all affected machines"],
+      position: "DO NOT PAY RANSOM. Isolate and restore from backup if viable",
+      stance: "AGGRESSIVE",
+      confidence: 7, eta: "4-8 hours"
+    },
+    DDOS: {
+      vector: "Volumetric L7 flood from botnet (~120K nodes), Eastern European origin",
+      scan: `Peak traffic: 4.2M req/s (capacity: 500K req/s)\nCDN edge: SATURATED across 3 PoPs\n503 error rate: 78%\nAttack duration: 47min+`,
+      blast: "All customer-facing APIs degraded, SLA breach in progress",
+      containment: ["IMMEDIATE: Enable rate limiting at CDN edge (geo-block suspect ranges)","IMMEDIATE: Activate DDoS scrubbing service","SHORT-TERM: Scale origin infrastructure horizontally","LONG-TERM: Implement challenge-based bot detection"],
+      position: "Geo-blocking Eastern European IPs recommended as emergency measure",
+      stance: "MODERATE",
+      confidence: 8, eta: "20 min"
+    }
+  };
+  return analyses[type] || analyses.DATA_BREACH;
+}
+
+// ── AGENT: LEGAL & COMPLIANCE ────────────────────────────────
+function legalAnalyze(incident, scenario) {
+  const text = incident.raw.toLowerCase();
+  const triggered = [];
+  for (const [key, reg] of Object.entries(REGULATIONS)) {
+    if (reg.trigger.some(t => text.includes(t.toLowerCase()))) {
+      triggered.push({ ...reg, key });
+    }
+  }
+  const shortestDeadline = triggered.length > 0 ? Math.min(...triggered.map(r => r.deadline)) : null;
+
+  const type = scenario?.type || "UNKNOWN";
+  const positions = {
+    DATA_BREACH: { position:"Partial containment preferred over full blackout — SLA violations and customer panic worse than controlled isolation", stance:"CAUTIOUS", exposure:"€2.4M–€18M", confidence:8 },
+    TRADING_FAILURE: { position:"Agree with immediate trading halt but oppose public disclosure until SEC counsel reviews — premature disclosure may trigger market manipulation investigation", stance:"CAUTIOUS", exposure:"$2.3M direct + $5M+ SEC penalties", confidence:7 },
+    RANSOMWARE: { position:"Do NOT pay ransom (OFAC sanctions risk). Prioritize HIPAA breach notification process — 60-day clock starts NOW", stance:"FIRM", exposure:"$1.5M–$4M HIPAA fines + litigation", confidence:8 },
+    DDOS: { position:"SLA breach clock is ticking — prioritize service restoration over forensics. Geo-blocking may violate non-discrimination policies for legitimate EU users", stance:"CAUTIOUS", exposure:"$200K–$500K SLA penalties", confidence:7 }
+  };
+  const pos = positions[type] || positions.DATA_BREACH;
+
+  return { triggered, shortestDeadline, ...pos };
+}
+
+// ── AGENT: PR & COMMS ────────────────────────────────────────
+function prAnalyze(incident, scenario) {
+  const type = scenario?.type || "UNKNOWN";
+  const analyses = {
+    DATA_BREACH: {
+      reputationRisk: "SEVERE", mediaPickup: "87%", churnRisk: "12–18%",
+      position: "Agrees with Legal — controlled disclosure, NO premature public panic. Prepare holding statement.",
+      stance: "CAUTIOUS",
+      draft: `We have identified unauthorized access to a portion of our user authentication database. We are actively investigating with leading cybersecurity experts. Affected users will be contacted directly within [LEGAL_DEADLINE]. We have taken immediate steps to contain the incident and strengthen our security measures.`,
+      constraints: ["Cannot admit fault (Legal)","Cannot reveal exploit details (Security)","Must acknowledge breach scope (GDPR)"],
+      confidence: 7
+    },
+    TRADING_FAILURE: {
+      reputationRisk: "HIGH", mediaPickup: "73%", churnRisk: "8–12%",
+      position: "Delay public statement until SEC counsel clears language. Prepare investor-facing FAQ.",
+      stance: "CAUTIOUS",
+      draft: `We experienced a brief technical anomaly in our trading systems today. Our risk management team immediately identified and contained the issue. We are working with relevant regulators and will provide updates as our review progresses.`,
+      constraints: ["Cannot quantify loss publicly (SEC)","Cannot blame vendor (contractual)","Must demonstrate control (investor confidence)"],
+      confidence: 6
+    },
+    RANSOMWARE: {
+      reputationRisk: "CRITICAL", mediaPickup: "95%", churnRisk: "20–30%",
+      position: "Immediate public acknowledgment required due to patient safety. Coordinate with hospital PR team.",
+      stance: "URGENT",
+      draft: `[Hospital Name] is currently experiencing a cybersecurity incident affecting some of our IT systems. Patient care remains our top priority. Emergency services are fully operational through our backup protocols. We are working with federal law enforcement and leading cybersecurity firms to resolve this situation.`,
+      constraints: ["Must address patient safety first","Cannot reveal ransom details","Must coordinate with law enforcement messaging"],
+      confidence: 7
+    },
+    DDOS: {
+      reputationRisk: "MODERATE", mediaPickup: "45%", churnRisk: "3–5%",
+      position: "Status page update sufficient — no press release needed unless downtime exceeds 4 hours.",
+      stance: "MINIMAL",
+      draft: `We are currently experiencing elevated traffic levels affecting service performance. Our infrastructure team is actively mitigating the situation. We expect full restoration within [ETA]. We apologize for any inconvenience.`,
+      constraints: ["Keep technical details minimal","Don't use 'attack' in public comms","Provide realistic ETA"],
+      confidence: 8
+    }
+  };
+  return analyses[type] || analyses.DATA_BREACH;
+}
+
+// ── DEBATE LOOP ──────────────────────────────────────────────
+function runDebate(cyber, legal, pr, scenario) {
+  const type = scenario?.type || "DATA_BREACH";
+  const debates = {
+    DATA_BREACH: {
+      round1: [
+        { agent:"CYBER-OPS", color:"cmd-cyan", icon:"shield", msg:"FULL SHUTDOWN needed to stop active exfiltration. Attacker may have lateral access to Payment_DB." },
+        { agent:"LEGAL", color:"cmd-violet", icon:"gavel", msg:"PARTIAL containment only — full shutdown violates SLA commitments and triggers separate contractual liability." },
+        { agent:"PR & COMMS", color:"cmd-rose", icon:"campaign", msg:"Agree with Legal. A full blackout induces customer panic and media frenzy before we have a statement ready." }
+      ],
+      round2: [
+        { agent:"CYBER-OPS", color:"cmd-cyan", icon:"shield", msg:"Partial won't stop active attacker. Risk: lateral movement to Payment_DB. If card data is hit, exposure multiplies 10x." },
+        { agent:"LEGAL", color:"cmd-violet", icon:"gavel", msg:"Compromise: isolate the breached User_Auth node specifically. Keep all other services live. This stops the attack vector without full SLA breach." },
+        { agent:"PR & COMMS", color:"cmd-rose", icon:"campaign", msg:"If Payment_DB is hit, reputation damage is 10x worse than a brief partial outage. I now support targeted isolation of the auth system." }
+      ],
+      ruling: {
+        accepted: ["Isolate User_Auth DB node (Cyber-Ops)","Keep other services live (Legal)","No premature public statement (PR)","Begin DPA notification draft (Legal)"],
+        overruled: ["Full server shutdown — rejected as disproportionate (Cyber-Ops)"],
+        plan: "Targeted isolation of compromised node with continued service availability. GDPR notification process initiated. Public statement held pending Legal review."
+      }
+    },
+    TRADING_FAILURE: {
+      round1: [
+        { agent:"CYBER-OPS", color:"cmd-cyan", icon:"shield", msg:"Kill switch NOW. Every second the engine runs, more rogue orders go out. We're hemorrhaging $190K per minute." },
+        { agent:"LEGAL", color:"cmd-violet", icon:"gavel", msg:"Agree with halt but we need to preserve ALL logs before any system changes. SEC will want a complete audit trail." },
+        { agent:"PR & COMMS", color:"cmd-rose", icon:"campaign", msg:"DO NOT mention dollar figures publicly. Prepare investor FAQ with approved language only." }
+      ],
+      round2: [
+        { agent:"CYBER-OPS", color:"cmd-cyan", icon:"shield", msg:"Logs are being captured to immutable storage as we speak. Kill switch won't destroy evidence — it's a clean halt, not a wipe." },
+        { agent:"LEGAL", color:"cmd-violet", icon:"gavel", msg:"Good. Also contact NASDAQ directly for potential order cancellation under clearly erroneous trade rules. Time-sensitive." },
+        { agent:"PR & COMMS", color:"cmd-rose", icon:"campaign", msg:"Agreed on all points. Preparing 'technical anomaly' statement — no numbers, no blame, demonstrates control." }
+      ],
+      ruling: {
+        accepted: ["Immediate kill switch on trading engine (Cyber-Ops)","Preserve logs to immutable storage (Legal)","Contact NASDAQ for order review (Legal)","'Technical anomaly' statement — no figures (PR)"],
+        overruled: ["No positions overruled — rare unanimous alignment"],
+        plan: "Trading engine halted. Forensic log capture in progress. NASDAQ contacted for erroneous trade review. SEC 8-K filing prep initiated. No public dollar figures."
+      }
+    },
+    RANSOMWARE: {
+      round1: [
+        { agent:"CYBER-OPS", color:"cmd-cyan", icon:"shield", msg:"DO NOT PAY. Disconnect all affected segments NOW. Paying funds criminal organizations and doesn't guarantee decryption." },
+        { agent:"LEGAL", color:"cmd-violet", icon:"gavel", msg:"Agree — paying may violate OFAC sanctions. But HIPAA notification clock starts immediately. We need to assess PHI exposure scope." },
+        { agent:"PR & COMMS", color:"cmd-rose", icon:"campaign", msg:"Patient safety messaging must go out within the hour. Media will pick this up from staff social media if we don't control the narrative." }
+      ],
+      round2: [
+        { agent:"CYBER-OPS", color:"cmd-cyan", icon:"shield", msg:"Backup integrity check shows last clean backup was 72 hours ago. Restoration possible but with 3 days of data loss. Better than paying." },
+        { agent:"LEGAL", color:"cmd-violet", icon:"gavel", msg:"3 days of patient data loss has its own liability. Document the decision chain for litigation defense. FBI notification required." },
+        { agent:"PR & COMMS", color:"cmd-rose", icon:"campaign", msg:"Draft ready: leads with 'patient care remains priority' and 'emergency services fully operational via backup protocols.' Avoids ransom mention entirely." }
+      ],
+      ruling: {
+        accepted: ["Do not pay ransom (Cyber-Ops + Legal)","Network segmentation of affected systems (Cyber-Ops)","Initiate backup restoration despite 72h data gap (Cyber-Ops)","HIPAA + FBI notification process (Legal)","Immediate patient safety public statement (PR)"],
+        overruled: ["No positions overruled — unified crisis response"],
+        plan: "No ransom payment. Network isolated. Backup restoration initiated (72h data gap accepted). HIPAA/FBI notifications in progress. Public statement focused on patient safety."
+      }
+    },
+    DDOS: {
+      round1: [
+        { agent:"CYBER-OPS", color:"cmd-cyan", icon:"shield", msg:"Geo-block Eastern European IP ranges immediately. This stops 80% of attack traffic in under 2 minutes." },
+        { agent:"LEGAL", color:"cmd-violet", icon:"gavel", msg:"Geo-blocking legitimate EU customers violates our terms of service and possibly EU non-discrimination regulations. Find another way." },
+        { agent:"PR & COMMS", color:"cmd-rose", icon:"campaign", msg:"Status page update only. If we overreact publicly, it confirms to the attackers they're succeeding." }
+      ],
+      round2: [
+        { agent:"CYBER-OPS", color:"cmd-cyan", icon:"shield", msg:"Compromise: rate-limit suspect ranges instead of full geo-block. Enable DDoS scrubbing service for L7 filtering. Legitimate traffic gets through, attack traffic gets dropped." },
+        { agent:"LEGAL", color:"cmd-violet", icon:"gavel", msg:"Rate-limiting is defensible. Document the decision for SLA dispute resolution. Start calculating SLA credit obligations." },
+        { agent:"PR & COMMS", color:"cmd-rose", icon:"campaign", msg:"Status page updated: 'elevated traffic, team responding.' If >4 hours, escalate to blog post with ETA." }
+      ],
+      ruling: {
+        accepted: ["Rate-limiting on suspect IP ranges (compromise: Cyber + Legal)","DDoS scrubbing service activation (Cyber-Ops)","Status page acknowledgment (PR)","SLA credit calculation (Legal)"],
+        overruled: ["Full geo-block — rejected as disproportionate (Cyber-Ops initial)"],
+        plan: "Rate-limiting and scrubbing deployed. No full geo-block. Status page updated. SLA impact being calculated. Monitoring for attack pattern changes."
+      }
+    }
+  };
+  return debates[type] || debates.DATA_BREACH;
+}
+
+// ── UI HELPERS ───────────────────────────────────────────────
+function log(msg, color = 'text-on-surface-variant/60') {
+  const el = document.getElementById('event-log');
+  const ts = new Date().toLocaleTimeString('en',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const d = document.createElement('div');
+  d.className = color;
+  d.textContent = `[${ts}] ${msg}`;
+  el.appendChild(d);
+  el.scrollTop = el.scrollHeight;
+}
+
+function setPipe(id, state) {
+  const el = document.getElementById(id);
+  const dot = el.querySelector('div');
+  const label = el.querySelector('span:last-child');
+  if (state === 'active') {
+    dot.className = 'w-5 h-5 rounded-full bg-cmd-amber flex items-center justify-center animate-pulse';
+    dot.querySelector('span').className = 'text-[8px] font-data-mono text-black';
+    label.className = 'font-data-mono text-[9px] text-cmd-amber';
+  } else if (state === 'done') {
+    dot.className = 'w-5 h-5 rounded-full bg-cmd-green/30 flex items-center justify-center';
+    dot.querySelector('span').textContent = '✓';
+    dot.querySelector('span').className = 'text-[8px] font-data-mono text-cmd-green';
+    label.className = 'font-data-mono text-[9px] text-cmd-green/70';
+  }
+}
+
+function agentOn(id) {
+  document.getElementById('agent-'+id).classList.replace('opacity-50','opacity-100');
+  document.getElementById('dot-'+id).className = 'w-2 h-2 rounded-full bg-cmd-amber animate-pulse shadow-[0_0_8px_#f59e0b] shrink-0';
+  document.getElementById('status-'+id).textContent = 'ACTIVE';
+  document.getElementById('status-'+id).className = 'font-data-mono text-[9px] text-cmd-amber animate-pulse';
+}
+
+function agentDone(id, msg = 'COMPLETE') {
+  document.getElementById('dot-'+id).className = 'w-2 h-2 rounded-full bg-cmd-green/60 shrink-0';
+  document.getElementById('dot-'+id).classList.remove('animate-pulse');
+  document.getElementById('status-'+id).textContent = msg;
+  document.getElementById('status-'+id).className = 'font-data-mono text-[9px] text-cmd-green';
+}
+
+const agentStyles = {
+  commander: { color:'cmd-amber', icon:'military_tech', fill:1 },
+  cyber:     { color:'cmd-cyan',   icon:'shield', fill:0 },
+  legal:     { color:'cmd-violet', icon:'gavel', fill:0 },
+  pr:        { color:'cmd-rose',   icon:'campaign', fill:0 },
+  system:    { color:'cmd-red',    icon:'warning', fill:0 }
+};
+
+function bubble(agent, label, text, extra = '') {
+  const s = agentStyles[agent] || agentStyles.system;
+  const t = document.getElementById('transcript');
+  const align = (agent === 'legal' || agent === 'pr') ? 'ml-auto flex-row-reverse' : '';
+  const round = (agent === 'legal' || agent === 'pr') ? 'rounded-l-xl items-end' : 'rounded-r-xl';
+  const d = document.createElement('div');
+  d.className = `flex gap-4 max-w-3xl msg-enter ${align}`;
+  d.innerHTML = `
+    <div class="w-10 h-10 rounded-lg glass-panel border border-${s.color}/40 flex items-center justify-center shrink-0">
+      <span class="material-symbols-outlined text-${s.color} text-lg" ${s.fill ? "style=\"font-variation-settings:'FILL' 1\"":''} >${s.icon}</span>
+    </div>
+    <div class="flex flex-col gap-1.5 ${(agent==='legal'||agent==='pr')?'items-end':''}">
+      <div class="flex items-baseline gap-2">
+        <span class="font-label-caps text-${s.color} text-[10px]">${label}</span>
+        <span class="text-[8px] font-data-mono text-on-surface-variant/40">${new Date().toLocaleTimeString('en',{hour12:false})}</span>
+      </div>
+      <div class="hud-border glass-panel p-4 ${round} bg-${s.color}/5">
+        <p class="font-body-md text-on-surface leading-relaxed text-[14px]">${text}</p>
+        ${extra}
+      </div>
+    </div>`;
+  t.appendChild(d);
+  t.scrollTop = t.scrollHeight;
+}
+
+function divider(text) {
+  const t = document.getElementById('transcript');
+  const d = document.createElement('div');
+  d.className = 'flex items-center gap-3 py-2';
+  d.innerHTML = `<div class="flex-1 h-px bg-cmd-red/20"></div><span class="font-label-caps text-cmd-red/50 text-[9px] tracking-[0.15em] shrink-0">${text}</span><div class="flex-1 h-px bg-cmd-red/20"></div>`;
+  t.appendChild(d);
+}
+
+function toolCall(text) {
+  const t = document.getElementById('transcript');
+  const d = document.createElement('div');
+  d.className = 'msg-enter mx-auto max-w-2xl';
+  d.innerHTML = `<div class="bg-surface-container-lowest/80 border border-outline-variant/20 rounded px-4 py-2.5 font-data-mono text-[10px] text-on-surface-variant/60 leading-relaxed whitespace-pre-wrap">${text}</div>`;
+  t.appendChild(d);
+  t.scrollTop = t.scrollHeight;
+}
+
+function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── SCENARIO LOADER ──────────────────────────────────────────
+function loadScenario(key) {
+  const s = SCENARIOS[key];
+  if (s) document.getElementById('crisis-input').value = s.alert;
+  document.getElementById('crisis-input').focus();
+}
+
+// ── OPENSWARM CONNECTION ─────────────────────────────────────
+async function checkSwarm() {
+  try {
+    const r = await fetch('http://localhost:3847/api/stats');
+    if (r.ok) {
+      document.getElementById('swarm-dot').className = 'w-1.5 h-1.5 rounded-full bg-cmd-green animate-pulse shadow-[0_0_6px_#22c55e]';
+      document.getElementById('swarm-label').textContent = 'SWARM:LIVE';
+      document.getElementById('swarm-label').className = 'font-label-caps text-[9px] text-cmd-green';
+      return true;
+    }
+  } catch(e) {}
+  document.getElementById('swarm-dot').className = 'w-1.5 h-1.5 rounded-full bg-outline/40';
+  document.getElementById('swarm-label').textContent = 'SWARM:OFF';
+  document.getElementById('swarm-label').className = 'font-label-caps text-[9px] text-on-surface-variant';
+  return false;
+}
+
+async function reportToSwarm(msg) {
+  try { await fetch('http://localhost:3847/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg})}); } catch(e){}
+}
+
+// ── MAIN WAR ROOM LAUNCH ─────────────────────────────────────
+async function launchWarRoom() {
+  const input = document.getElementById('crisis-input');
+  const btn = document.getElementById('launch-btn');
+  const alertText = input.value.trim();
+  if (!alertText || running) return;
+  running = true;
+  btn.disabled = true;
+  input.value = '';
+
+  // Detect scenario
+  const lower = alertText.toLowerCase();
+  let scenario = null;
+  for (const [k, s] of Object.entries(SCENARIOS)) {
+    if (s.keywords.some(kw => lower.includes(kw.toLowerCase()))) { scenario = s; scenario.key = k; break; }
+  }
+  if (!scenario) { scenario = SCENARIOS.breach; scenario.key = 'breach'; }
+
+  // Clear & prep
+  const t = document.getElementById('transcript');
+  document.getElementById('welcome')?.remove();
+  if (t.children.length > 0) { const d = document.createElement('div'); d.className='py-4'; d.innerHTML='<div class="h-px bg-outline-variant/15"></div>'; t.appendChild(d); }
+  document.getElementById('event-log').innerHTML = '';
+
+  // Show severity
+  document.getElementById('severity-badge').classList.remove('hidden');
+  document.getElementById('severity-badge').classList.add('flex');
+  document.getElementById('severity-text').textContent = scenario.severity;
+
+  reportToSwarm(`[VANGUARD] Crisis alert: ${alertText.substring(0,100)}...`);
+
+  // ── STEP 1: COMMANDER PARSES ──
+  setPipe('pipe-parse','active');
+  agentOn('commander');
+  log('INCIDENT COMMANDER activated' + (llmMode ? ' [LLM: '+getModel()+']' : ' [RULE-BASED]'),'text-cmd-amber');
+
+  const incident = commanderParse(alertText);
+
+  if (llmMode) {
+    try {
+      const cmdLLM = await callOllama(AGENT_PROMPTS.commander, alertText);
+      bubble('commander','INCIDENT COMMANDER',`<span class="text-cmd-amber font-label-caps text-[10px]">WAR ROOM OPENED — ${incident.severity}</span><br/><br/>${cmdLLM.replace(/\n/g,'<br/>')}`);
+    } catch(e) {
+      bubble('commander','INCIDENT COMMANDER',`<span class="text-cmd-amber font-label-caps text-[10px]">WAR ROOM OPENED — ${incident.severity}</span><br/><br/>Alert parsed. Affected domains: <span class="text-cmd-amber font-data-mono">${incident.domains.join(', ')}</span>.<br/>Delegating analysis to specialized agents.<br/><br/><span class="text-cmd-red text-[10px] font-data-mono">⚠ LLM fallback: ${e.message}</span>`);
+    }
+  } else {
+    bubble('commander','INCIDENT COMMANDER',`<span class="text-cmd-amber font-label-caps text-[10px]">WAR ROOM OPENED — ${incident.severity}</span><br/><br/>Alert parsed. Affected domains: <span class="text-cmd-amber font-data-mono">${incident.domains.join(', ')}</span>.<br/>Delegating analysis to specialized agents.`);
+  }
+  await wait(600);
+  toolCall(`[TOOL] parseAlert()\n  → Severity: ${incident.severity}\n  → Domains: ${incident.domains.join(', ')}\n  → Systems: ${scenario.systems.join(', ')}\n  → Record count: ${incident.recordCount}`);
+  await wait(400);
+  setPipe('pipe-parse','done');
+  agentDone('commander','DELEGATING');
+  log('Alert parsed, delegating to agents','text-cmd-amber');
+
+  // ── STEP 2: AGENT ANALYSIS (parallel display) ──
+  setPipe('pipe-analyze','active');
+
+  // Cyber-Ops
+  agentOn('cyber');
+  log('CYBER-OPS analyzing exploit vector...','text-cmd-cyan');
+  await wait(500);
+  const cyber = cyberOpsAnalyze(incident, scenario);
+  toolCall(`[TOOL] scanSystemArchitecture()\n  → ${cyber.scan.replace(/\n/g,'\n  → ')}`);
+  await wait(400);
+
+  if (llmMode) {
+    try {
+      const cyberLLM = await callOllama(AGENT_PROMPTS.cyber, alertText + '\n\nSystem scan results:\n' + cyber.scan);
+      bubble('cyber','CYBER-OPS', cyberLLM.replace(/\n/g,'<br/>'),
+        `<div class="mt-2 flex gap-2 text-[9px] font-data-mono"><span class="text-cmd-cyan">via ${getModel()}</span></div>`);
+    } catch(e) {
+      bubble('cyber','CYBER-OPS',`<span class="font-data-mono text-[11px] text-cmd-cyan">Attack vector:</span> ${cyber.vector}<br/><br/><span class="font-data-mono text-[11px] text-cmd-cyan">Blast radius:</span> ${cyber.blast}<br/><br/><span class="font-data-mono text-[11px] text-cmd-cyan">Containment:</span><br/>${cyber.containment.map(c=>'• '+c).join('<br/>')}<br/><br/><span class="font-label-caps text-[10px] text-cmd-cyan">POSITION:</span> ${cyber.position}`,
+        `<div class="mt-2 flex gap-2 text-[9px] font-data-mono"><span class="text-cmd-cyan">Confidence: ${cyber.confidence}/10</span><span class="text-cmd-red">LLM fallback</span></div>`);
+    }
+  } else {
+    bubble('cyber','CYBER-OPS',`<span class="font-data-mono text-[11px] text-cmd-cyan">Attack vector:</span> ${cyber.vector}<br/><br/><span class="font-data-mono text-[11px] text-cmd-cyan">Blast radius:</span> ${cyber.blast}<br/><br/><span class="font-data-mono text-[11px] text-cmd-cyan">Containment:</span><br/>${cyber.containment.map(c=>'• '+c).join('<br/>')}<br/><br/><span class="font-label-caps text-[10px] text-cmd-cyan">POSITION:</span> ${cyber.position}`,
+      `<div class="mt-2 flex gap-2 text-[9px] font-data-mono"><span class="text-cmd-cyan">Confidence: ${cyber.confidence}/10</span><span class="text-on-surface-variant/30">|</span><span class="text-on-surface-variant/50">ETA: ${cyber.eta}</span></div>`);
+  }
+  agentDone('cyber');
+  log('CYBER-OPS analysis complete','text-cmd-cyan');
+
+  // Legal
+  agentOn('legal');
+  log('LEGAL scanning regulatory triggers...','text-cmd-violet');
+  await wait(500);
+  const legal = legalAnalyze(incident, scenario);
+  if (legal.triggered.length > 0) {
+    toolCall(`[TOOL] scanRegulatoryTriggers()\n${legal.triggered.map(r=>`  → ${r.name}: TRIGGERED (deadline: ${r.deadline}h)`).join('\n')}\n\n[TOOL] calculateExposure()\n  → Estimated: ${legal.exposure}`);
+  }
+  await wait(400);
+  if (llmMode) {
+    try {
+      const legalContext = `Incident: ${alertText}\n\nTriggered regulations: ${legal.triggered.map(r=>r.name).join(', ')}\nExposure: ${legal.exposure}\nDeadline: ${legal.shortestDeadline}h`;
+      const legalLLM = await callOllama(AGENT_PROMPTS.legal, legalContext);
+      bubble('legal','LEGAL & COMPLIANCE', legalLLM.replace(/\n/g,'<br/>'),
+        `<div class="mt-2 font-data-mono text-[9px] text-cmd-violet">via ${getModel()}</div>`);
+    } catch(e) {
+      bubble('legal','LEGAL & COMPLIANCE',`${legal.triggered.length > 0 ? '<span class="font-data-mono text-[11px] text-cmd-violet">Regulatory flags:</span><br/>'+legal.triggered.map(r=>`• <span class="text-cmd-violet">${r.name}</span> — ${r.fine}`).join('<br/>')+'<br/><br/>':''}<span class="font-data-mono text-[11px] text-cmd-violet">Financial exposure:</span> ${legal.exposure}<br/><br/><span class="font-label-caps text-[10px] text-cmd-violet">POSITION:</span> ${legal.position}`,
+        `<div class="mt-2 font-data-mono text-[9px] text-cmd-red">LLM fallback</div>`);
+    }
+  } else {
+    bubble('legal','LEGAL & COMPLIANCE',`${legal.triggered.length > 0 ? '<span class="font-data-mono text-[11px] text-cmd-violet">Regulatory flags:</span><br/>'+legal.triggered.map(r=>`• <span class="text-cmd-violet">${r.name}</span> — ${r.fine}`).join('<br/>')+'<br/><br/>':''}<span class="font-data-mono text-[11px] text-cmd-violet">Financial exposure:</span> ${legal.exposure}<br/><br/><span class="font-label-caps text-[10px] text-cmd-violet">POSITION:</span> ${legal.position}`,
+      `<div class="mt-2 font-data-mono text-[9px] text-cmd-violet">Confidence: ${legal.confidence}/10</div>`);
+  }
+  agentDone('legal');
+  log('LEGAL analysis complete','text-cmd-violet');
+
+  // Update regulatory panel
+  if (legal.triggered.length > 0) {
+    document.getElementById('reg-panel').className = 'hud-border glass-panel p-4 rounded mb-3 border-t-2 border-t-cmd-violet';
+    const rf = document.getElementById('reg-flags');
+    rf.innerHTML = legal.triggered.map(r => `<div class="flex items-center gap-1.5"><span class="w-1 h-1 rounded-full bg-cmd-violet"></span><span class="font-data-mono text-[9px] text-cmd-violet">${r.name}</span></div>`).join('');
+    if (legal.shortestDeadline) startCountdown(legal.shortestDeadline);
+  }
+
+  // PR
+  agentOn('pr');
+  log('PR assessing reputation risk...','text-cmd-rose');
+  await wait(500);
+  const pr = prAnalyze(incident, scenario);
+  toolCall(`[TOOL] assessReputationRisk()\n  → Brand impact: ${pr.reputationRisk}\n  → Media pickup: ${pr.mediaPickup}\n  → Customer churn risk: ${pr.churnRisk}`);
+  await wait(400);
+  if (llmMode) {
+    try {
+      const prLLM = await callOllama(AGENT_PROMPTS.pr, `Incident: ${alertText}\n\nCyber-Ops findings: ${cyber.vector}. ${cyber.position}\nLegal constraints: ${pr.constraints.join('; ')}`);
+      bubble('pr','PR & COMMS', prLLM.replace(/\n/g,'<br/>'),
+        `<div class="mt-2 font-data-mono text-[9px] text-cmd-rose">via ${getModel()}</div>`);
+    } catch(e) {
+      bubble('pr','PR & COMMS',`<span class="font-data-mono text-[11px] text-cmd-rose">Reputation risk:</span> ${pr.reputationRisk} | Media pickup: ${pr.mediaPickup} | Churn: ${pr.churnRisk}<br/><br/><span class="font-data-mono text-[11px] text-cmd-rose">Constraints:</span><br/>${pr.constraints.map(c=>'• '+c).join('<br/>')}<br/><br/><span class="font-label-caps text-[10px] text-cmd-rose">POSITION:</span> ${pr.position}`,
+        `<div class="mt-2 font-data-mono text-[9px] text-cmd-red">LLM fallback</div>`);
+    }
+  } else {
+    bubble('pr','PR & COMMS',`<span class="font-data-mono text-[11px] text-cmd-rose">Reputation risk:</span> ${pr.reputationRisk} | Media pickup: ${pr.mediaPickup} | Churn: ${pr.churnRisk}<br/><br/><span class="font-data-mono text-[11px] text-cmd-rose">Constraints:</span><br/>${pr.constraints.map(c=>'• '+c).join('<br/>')}<br/><br/><span class="font-label-caps text-[10px] text-cmd-rose">POSITION:</span> ${pr.position}`,
+      `<div class="mt-2 font-data-mono text-[9px] text-cmd-rose">Confidence: ${pr.confidence}/10</div>`);
+  }
+  agentDone('pr');
+  log('PR analysis complete','text-cmd-rose');
+
+  setPipe('pipe-analyze','done');
+
+  // Update scores
+  document.getElementById('score-cyber').style.width = (cyber.confidence*10)+'%';
+  document.getElementById('score-cyber-val').textContent = cyber.confidence+'/10';
+  document.getElementById('score-legal').style.width = (legal.confidence*10)+'%';
+  document.getElementById('score-legal-val').textContent = legal.confidence+'/10';
+  document.getElementById('score-pr').style.width = (pr.confidence*10)+'%';
+  document.getElementById('score-pr-val').textContent = pr.confidence+'/10';
+
+  // Update risk + exposure
+  const riskNum = Math.round((cyber.confidence + legal.confidence + (10-pr.confidence))/3 * 10);
+  document.getElementById('risk-score').textContent = riskNum + '%';
+  document.getElementById('risk-score').className = `font-data-mono text-xl ${riskNum > 70 ? 'text-cmd-red' : riskNum > 40 ? 'text-cmd-amber' : 'text-cmd-green'}`;
+  document.getElementById('risk-fill').style.width = riskNum+'%';
+  document.getElementById('risk-fill').className = `h-full ${riskNum > 70 ? 'bg-cmd-red shadow-[0_0_8px_#ef4444]' : riskNum > 40 ? 'bg-cmd-amber shadow-[0_0_8px_#f59e0b]' : 'bg-cmd-green'} rounded-full transition-all duration-1000`;
+  document.getElementById('risk-panel').className = `hud-border glass-panel p-4 rounded mb-3 border-t-2 ${riskNum > 70 ? 'border-t-cmd-red' : 'border-t-cmd-amber'}`;
+  document.getElementById('exposure-display').textContent = legal.exposure;
+  document.getElementById('exposure-display').className = 'font-data-mono text-xl text-cmd-violet';
+
+  // ── STEP 3: DEBATE LOOP ──
+  setPipe('pipe-debate','active');
+  log('═══ DEBATE LOOP INITIATED ═══','text-cmd-red');
+  const debate = runDebate(cyber, legal, pr, scenario);
+
+  divider('⚔️ ROUND 1: INITIAL POSITIONS');
+  await wait(400);
+  for (const msg of debate.round1) {
+    const agentKey = msg.agent === 'CYBER-OPS' ? 'cyber' : msg.agent === 'LEGAL' ? 'legal' : 'pr';
+    if (llmMode) {
+      try {
+        const promptKey = 'debate_' + agentKey;
+        const llmDebate = await callOllama(AGENT_PROMPTS[promptKey] || msg.msg, `Crisis: ${alertText}\nYour initial position on containment strategy:`);
+        bubble(agentKey, msg.agent, llmDebate.replace(/\n/g,'<br/>'));
+      } catch(e) { bubble(agentKey, msg.agent, msg.msg); }
+    } else {
+      bubble(agentKey, msg.agent, msg.msg);
+    }
+    log(`${msg.agent}: position stated`, `text-${msg.color}`);
+    await wait(500);
+  }
+
+  divider('⚔️ ROUND 2: REBUTTALS');
+  await wait(400);
+  for (const msg of debate.round2) {
+    const agentKey = msg.agent === 'CYBER-OPS' ? 'cyber' : msg.agent === 'LEGAL' ? 'legal' : 'pr';
+    if (llmMode) {
+      try {
+        const promptKey = 'debate_' + agentKey;
+        const prevPositions = debate.round1.map(m => m.agent + ': ' + m.msg).join('\n');
+        const llmRebuttal = await callOllama(AGENT_PROMPTS[promptKey] || msg.msg, `Crisis: ${alertText}\n\nRound 1 positions:\n${prevPositions}\n\nYour rebuttal:`);
+        bubble(agentKey, msg.agent, llmRebuttal.replace(/\n/g,'<br/>'));
+      } catch(e) { bubble(agentKey, msg.agent, msg.msg); }
+    } else {
+      bubble(agentKey, msg.agent, msg.msg);
+    }
+    log(`${msg.agent} rebuttal`, `text-${msg.color}`);
+    await wait(500);
+  }
+
+  setPipe('pipe-debate','done');
+  log('Debate complete. Commander adjudicating...','text-cmd-amber');
+
+  // ── STEP 4: COMMANDER RULING ──
+  setPipe('pipe-verdict','active');
+  agentOn('commander');
+  await wait(600);
+
+  divider('🎖️ COMMANDER ADJUDICATION');
+  let rulingHtml = `<span class="font-label-caps text-[10px] text-cmd-green">✅ ACCEPTED:</span><br/>${debate.ruling.accepted.map(a => '• ' + a).join('<br/>')}<br/><br/>`;
+  rulingHtml += `<span class="font-label-caps text-[10px] text-cmd-red">❌ OVERRULED:</span><br/>${debate.ruling.overruled.map(a => '• ' + a).join('<br/>')}<br/><br/>`;
+  rulingHtml += `<span class="font-label-caps text-[10px] text-cmd-amber">UNIFIED PLAN:</span><br/>${debate.ruling.plan}`;
+
+  bubble('commander','INCIDENT COMMANDER — FINAL RULING', rulingHtml);
+  agentDone('commander','RULING ISSUED');
+  setPipe('pipe-verdict','done');
+  log('Commander ruling issued','text-cmd-green');
+
+  // ── STEP 5: RESPONSE PACKET ──
+  setPipe('pipe-packet','active');
+  await wait(400);
+
+  divider('📊 CRISIS RESPONSE PACKET');
+  const packetHtml = `
+    <div class="space-y-3">
+      <div><span class="font-label-caps text-[9px] text-cmd-amber">INCIDENT</span><br/><span class="font-data-mono text-[11px]">${scenario.type} — ${incident.severity}</span></div>
+      <div><span class="font-label-caps text-[9px] text-cmd-cyan">CONTAINMENT</span><br/><span class="font-data-mono text-[11px]">${debate.ruling.plan}</span></div>
+      <div><span class="font-label-caps text-[9px] text-cmd-violet">REGULATORY</span><br/><span class="font-data-mono text-[11px]">${legal.triggered.map(r=>r.name).join(', ') || 'No flags'} | Exposure: ${legal.exposure}</span></div>
+      <div><span class="font-label-caps text-[9px] text-cmd-rose">PUBLIC STATEMENT</span><br/><span class="font-data-mono text-[11px] italic">"${pr.draft}"</span></div>
+    </div>`;
+  bubble('commander','CRISIS RESPONSE PACKET — FINAL', packetHtml);
+
+  setPipe('pipe-packet','done');
+  log('✅ CRISIS RESPONSE PACKET GENERATED','text-cmd-green');
+
+  reportToSwarm(`[VANGUARD] Crisis resolved: ${scenario.type} — ${incident.severity}. Plan: ${debate.ruling.plan.substring(0,100)}...`);
+
+  running = false;
+  btn.disabled = false;
+}
+
+// ── COUNTDOWN TIMER ──────────────────────────────────────────
+let countdownInterval = null;
+function startCountdown(hours) {
+  if (countdownInterval) clearInterval(countdownInterval);
+  let totalSec = hours * 3600;
+  const el = document.getElementById('countdown-display');
+  el.className = 'font-data-mono text-2xl text-cmd-red countdown-pulse';
+  countdownInterval = setInterval(() => {
+    if (totalSec <= 0) { clearInterval(countdownInterval); return; }
+    totalSec--;
+    const h = Math.floor(totalSec/3600);
+    const m = Math.floor((totalSec%3600)/60);
+    const s = totalSec%60;
+    el.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }, 1000);
+  // Set initial
+  const h = Math.floor(totalSec/3600), m = Math.floor((totalSec%3600)/60), s = totalSec%60;
+  el.textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+// ── INIT ─────────────────────────────────────────────────────
+document.getElementById('crisis-input').addEventListener('keydown', e => { if (e.key === 'Enter') launchWarRoom(); });
+document.getElementById('model-select').addEventListener('change', () => {
+  if (llmMode) {
+    document.getElementById('llm-toggle-text').textContent = 'LLM: ' + getModel().split(':')[0].toUpperCase();
+  }
+});
+checkSwarm();
+checkOllama();
+setInterval(checkSwarm, 30000);
+setInterval(checkOllama, 30000);
+</script>
+</body>
+</html>

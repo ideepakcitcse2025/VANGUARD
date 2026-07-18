@@ -1,0 +1,23 @@
+version: "3.9"
+
+services:
+  # Vanguard Crisis UI — served as static HTML
+  vanguard-ui:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./index.html:/usr/share/nginx/html/index.html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    restart: unless-stopped
+
+  # OpenSwarm — uncomment when deploying with the framework
+  # openswarm:
+  #   build:
+  #     context: ./openswarm
+  #     dockerfile: Dockerfile
+  #   ports:
+  #     - "3847:3847"
+  #   volumes:
+  #     - ./config.yaml:/app/config.yaml:ro
+  #   restart: unless-stopped
